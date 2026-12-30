@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Indian Bus Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Main / Pause Menu Overlay -->
+  <div id="menu-overlay" class="overlay">
+    <div class="menu-panel">
+      <h1>INDIAN BUS SIMULATOR</h1>
+      <p class="subtitle">Procedural 3D driving prototype • Playable in Browser</p>
+
+      <div class="section">
+        <div class="section-label">GARAGE — <span id="bus-name">Deccan Luxury</span></div>
+        <div class="btn-row">
+          <button id="prev-bus" type="button">◀ Previous bus</button>
+          <button id="next-bus" type="button">Next bus ▶</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">MODE: <span id="mode-name">Career</span></div>
+        <button id="change-mode" type="button" class="wide">Change mode</button>
+      </div>
+
+      <div class="section">
+        <div class="section-label">WEATHER: <span id="weather-name">Sunny</span></div>
+        <button id="change-weather" type="button" class="wide">Change weather</button>
+      </div>
+
+      <div class="section row-inline">
+        <label class="toggle">
+          <input type="checkbox" id="auto-toggle" checked />
+          <span>Automatic transmission</span>
+        </label>
+      </div>
+
+      <div class="section row-inline">
+        <label for="volume-slider" class="small-label">Master volume</label>
+        <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.55" />
+      </div>
+
+      <div class="section">
+        <button id="graphics-btn" type="button" class="wide">Graphics: Medium</button>
+      </div>
+
+      <div class="btn-row play-row">
+        <button id="play-btn" type="button" class="primary">▶ Play</button>
+        <button id="new-session-btn" type="button" class="hidden">New session</button>
+      </div>
+
+      <p class="footnote">
+        Fictional vehicles • No third-party art or music • Keyboard controls supported
+      </p>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Objective & Stats -->
+    <div class="panel hud-top">
+      <div id="objective-text" class="objective">PICK UP: Market Road</div>
+      <div class="stats-row">
+        <span>Rs <strong id="money-val">2500</strong></span>
+        <span>Passengers <strong id="pax-val">0</strong></span>
+        <span>Satisfaction <strong id="sat-val">100</strong>%</span>
+        <span id="clock-val">09:00</span>
+      </div>
+    </div>
+
+    <!-- Minimap -->
+    <div class="panel hud-map">
+      <canvas id="minimap" width="220" height="220"></canvas>
+      <div class="map-caption">North ↑ &nbsp; Bus: yellow marker</div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="panel toast hidden"></div>
+
+    <!-- Speedometer -->
+    <div class="panel hud-speed">
+      <div class="speed-row">
+        <span id="speed-val" class="speed-num">000</span>
+        <span class="speed-unit">km/h</span>
+      </div>
+      <div class="gear-row">
+        <span>Gear <strong id="gear-val">1</strong></span>
+        <span>Fuel <strong id="fuel-val">100</strong>%</span>
+      </div>
+      <div class="meta-row">
+        <span id="trans-val">AUTO</span> &nbsp;|&nbsp; Door <strong id="door-val">CLOSED</strong>
+      </div>
+      <div class="lights-row">
+        <span id="ind-lights" class="pill">LIGHT</span>
+        <span id="ind-left" class="pill">◀</span>
+        <span id="ind-right" class="pill">▶</span>
+        <span id="ind-signal" class="pill signal-pill">SIGNAL</span>
+      </div>
+    </div>
+
+    <!-- Controls Legend -->
+    <div class="panel hud-controls">
+      <kbd>W</kbd> accelerate • <kbd>S</kbd> brake • <kbd>Space</kbd> handbrake • <kbd>R</kbd> reverse<br />
+      <kbd>A</kbd>/<kbd>D</kbd> steer • <kbd>C</kbd> camera • <kbd>O</kbd> door • <kbd>F</kbd> passenger service<br />
+      <kbd>Q</kbd>/<kbd>E</kbd> gears + <kbd>Shift</kbd> clutch • <kbd>L</kbd> lights • <kbd>Z</kbd>/<kbd>X</kbd> indicators<br />
+      <kbd>H</kbd> horn • <kbd>Backspace</kbd> recover • <kbd>Esc</kbd> pause/settings
+    </div>
+
+    <!-- Quick Touch / Click Buttons for Mobile & Easy Access -->
+    <div class="touch-bar">
+      <button type="button" data-action="door">Door (O)</button>
+      <button type="button" data-action="service">Service (F)</button>
+      <button type="button" data-action="cam">Cam (C)</button>
+      <button type="button" data-action="lights">Lights (L)</button>
+      <button type="button" data-action="horn">Horn (H)</button>
+      <button type="button" data-action="pause">Pause</button>
+    </div>
+  </div>
+
+  <!-- Mobile Driving Pad (shown on narrow / touch screens) -->
+  <div id="mobile-pad" class="hidden">
+    <div class="pad-group">
+      <button type="button" data-key="a">◀</button>
+      <button type="button" data-key="d">▶</button>
+    </div>
+    <div class="pad-group">
+      <button type="button" data-key="s" class="brake">BRAKE</button>
+      <button type="button" data-key="w" class="gas">GAS</button>
+    </div>
+  </div>
+
+  <!-- Fallback message if WebGL/CDN fails -->
+  <div id="error-banner" class="overlay hidden">
+    <div class="menu-panel">
+      <h1>Could not load 3D engine</h1>
+      <p class="subtitle" id="error-message">Please check your internet connection and ensure WebGL is enabled in your browser.</p>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
